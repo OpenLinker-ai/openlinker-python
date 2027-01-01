@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+from typing import Literal, get_type_hints
 
 import httpx
 import pytest
 
 from openlinker import client as openlinker_client
+from openlinker.error import OpenLinkerError
+from openlinker.types import ListSharedAgentsResponse, SharedAgent
 
 
 @pytest.mark.asyncio
@@ -42,6 +45,66 @@ async def test_list_agents_builds_core_url_and_auth_header():
     for want in ["q=data", "page=2", "size=5", "callable_only=true", "tags=sql%2Cfinance"]:
         assert want in seen["query"]
     assert seen["auth"] == "Bearer ol_user_test"
+
+
+@pytest.mark.asyncio
+async def test_list_shared_agents_uses_user_token_and_preserves_grant_metadata():
+    items = [
+        {
+            "id": "agent-1", "slug": "editor", "name": "Editor", "description": "Review",
+            "role": "manager", "connection_mode": "runtime", "grant_id": "grant-1",
+            "grant_version": 4294967297, "can_run": False, "connection_status": "missing_feature",
+        },
+        {
+            "id": "agent-2", "slug": "writer", "name": "Writer", "description": "",
+            "role": "caller", "connection_mode": "mcp_server", "grant_id": "grant-2",
+            "grant_version": 2, "can_run": True,
+        },
+    ]
+    seen = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        assert request.method == "GET"
+        assert request.content == b""
+        assert request.headers["Authorization"] == "Bearer ol_user_test"
+        return httpx.Response(200, json={"items": items})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as hc:
+        sdk = openlinker_client.Client(
+            "https://api.example.test/api/v1", http_client=hc, user_token="ol_user_test"
+        )
+        result = await sdk.list_shared_agents()
+
+    assert seen == ["https://api.example.test/api/v1/collaboration/shared-agents"]
+    assert isinstance(result, ListSharedAgentsResponse)
+    assert all(isinstance(item, SharedAgent) and not item.extra for item in result.items)
+    assert get_type_hints(SharedAgent)["connection_status"] == (
+        Literal["offline", "available", "full", "draining", "missing_feature"] | None
+    )
+    assert result.items[1].connection_status is None
+    assert result.to_dict() == {"items": items}
+
+
+@pytest.mark.asyncio
+async def test_list_shared_agents_distinguishes_empty_and_hidden():
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.headers["Authorization"] == "Bearer ol_user_read":
+            return httpx.Response(200, json={"items": []})
+        return httpx.Response(404, json={"error": {"code": "NOT_FOUND", "message": "hidden"}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as hc:
+        sdk = openlinker_client.Client(
+            "https://api.example.test", http_client=hc, user_token="ol_user_read"
+        )
+        assert (await sdk.ListSharedAgents()).to_dict() == {"items": []}
+        denied = openlinker_client.Client(
+            "https://api.example.test", http_client=hc, user_token="ol_user_denied"
+        )
+        with pytest.raises(OpenLinkerError) as error:
+            await denied.list_shared_agents()
+        assert error.value.status_code == 404
+        assert error.value.code == "NOT_FOUND"
 
 
 @pytest.mark.asyncio

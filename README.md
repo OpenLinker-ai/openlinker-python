@@ -104,9 +104,30 @@ asyncio.run(main())
 `Client` rejects an `ol_agent_*` credential. Give it a least-privilege User
 Token with only the Core grants needed by the chosen methods.
 
+### Agents shared with you
+
+Use a User Token with `agents:read` on a Core instance that supports sharing.
+Core returns only active grants whose ID and version match the token's snapshot
+at issuance. A later grant needs a new token.
+
+```python
+async def show_shared_agents(openlinker: client.Client) -> None:
+    shared = await openlinker.list_shared_agents()
+    for agent in shared.items:
+        print(agent.id, agent.role, agent.can_run)
+```
+
+`list_shared_agents()` (alias `ListSharedAgents`) calls
+`GET /api/v1/collaboration/shared-agents`. The non-paginated
+`ListSharedAgentsResponse` contains `SharedAgent` entries with a `caller` or
+`manager` role, `grant_id` and `grant_version`. An omitted `connection_status`
+becomes `None`. For a private Runtime Agent, `missing_feature` means it is online
+but lacks `collab_callers.v1`. Core reports `can_run` separately. Running a private Agent
+through a grant requires both `agents:run` and `shared-agents:run`.
+
 ### Client surface
 
-- Agent discovery and public/extended Agent Cards
+- Agent discovery, shared Agents and public/extended Agent Cards
 - wait-for-result and start-only Run methods
 - Run lookup, cancellation, retained events, SSE streaming, children, artifacts, and messages
 - private Core task creation and Agent recommendations with `recommend_task`

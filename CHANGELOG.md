@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `Client.list_shared_agents()` (alias `ListSharedAgents`) and the typed
+  `ListSharedAgentsResponse` and `SharedAgent` models for reading active grants,
+  run eligibility and optional connection status.
+
 - `ensure_agent` with the default `EnvRegistrationStore` records a pending
   registration before redeeming a pending Agent Token, so a crash or lost
   response after Core committed can be retried with the same token instead of

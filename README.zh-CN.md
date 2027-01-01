@@ -99,9 +99,28 @@ asyncio.run(main())
 `Client` 会拒绝 `ol_agent_*` 凭据。传入的 User Token 应只包含相应方法需要的最小
 Core grants。
 
+### 与我共享的 Agent
+
+在支持协作的 Core 实例上，使用具有 `agents:read` 权限的 User Token。Core 只返回
+仍然生效且编号、版本均与 Token 签发快照一致的授权。要查看后来新增的授权，需要重新签发 Token。
+
+```python
+async def show_shared_agents(openlinker: client.Client) -> None:
+    shared = await openlinker.list_shared_agents()
+    for agent in shared.items:
+        print(agent.id, agent.role, agent.can_run)
+```
+
+`list_shared_agents()`（别名 `ListSharedAgents`）请求
+`GET /api/v1/collaboration/shared-agents`。返回的 `ListSharedAgentsResponse`
+不分页，每个 `SharedAgent` 包含角色（`caller` 或 `manager`）、`grant_id` 和
+`grant_version`。服务端省略连接状态时，`connection_status` 为 `None`。私有 Runtime Agent
+的 `missing_feature` 表示已在线，但缺少 `collab_callers.v1`。Core 单独返回
+`can_run`。通过协作授权运行私有 Agent 还需同时具备 `agents:run` 和 `shared-agents:run`。
+
 ### Client 能力
 
-- Agent 发现、公开和扩展 Agent Card
+- Agent 发现、与我共享的 Agent、公开和扩展 Agent Card
 - 等待结果与仅启动两种 Run 方法
 - Run 查询、保留事件、SSE 订阅、子 Run、Artifact 和消息
 - 平台 callback 与外部签名 Webhook 辅助函数
