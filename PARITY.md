@@ -11,6 +11,7 @@ is shared.
 Implemented:
 
 - Agent discovery and Agent Cards
+- Shared Agent discovery through `Client.list_shared_agents()` with role, grant version, run eligibility and optional connection status
 - wait-for-result and start-only Run creation through the async Client
 - Run lookup, events, children, artifacts and messages
 - server-sent Run event streaming and callback helpers

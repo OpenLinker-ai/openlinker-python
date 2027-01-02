@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Literal, Optional
 
 from .model import Model, jfield
 
@@ -138,6 +138,28 @@ class MarketListResponse(Model):
     total: int = 0
     page: int = 0
     size: int = 0
+
+
+@dataclass(kw_only=True)
+class SharedAgent(Model):
+    id: str
+    slug: str
+    name: str
+    description: str
+    role: Literal["caller", "manager"]
+    connection_mode: str
+    grant_id: str
+    grant_version: int
+    can_run: bool
+    connection_status: Literal[
+        "offline", "available", "full", "draining", "missing_feature"
+    ] | None = None
+
+
+@dataclass
+class ListSharedAgentsResponse(Model):
+    _drop_empty_lists = False
+    items: list[SharedAgent] = jfield(default_factory=list)
 
 
 @dataclass

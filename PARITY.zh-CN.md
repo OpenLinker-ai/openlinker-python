@@ -10,6 +10,7 @@ Python SDK 与 `openlinker-go`、`openlinker-js` 使用同一条产品边界和�
 已经实现：
 
 - Agent 发现和 Agent Card；
+- 使用 `Client.list_shared_agents()` 列出与我共享的 Agent，读取角色、授权版本、运行权限和可选的连接状态。
 - 异步 Client 的等待结果和仅启动两种 Run 创建方式；
 - Run 详情、事件、子 Run、产物和消息；
 - SSE 运行事件和 callback 辅助函数；

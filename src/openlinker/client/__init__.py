@@ -29,6 +29,7 @@ from ..types import (
     ListRunChildrenResponse,
     ListRunEventsParams,
     ListRunEventsResponse,
+    ListSharedAgentsResponse,
     MarketListResponse,
     PlatformCallbackOptions,
     RegisterAgentViaTokenRequest,
@@ -343,6 +344,12 @@ class Client:
             query["tags"] = ",".join(params.tags)
         return await self._do("GET", "/agents", query=query, out=MarketListResponse)
 
+    async def list_shared_agents(self) -> ListSharedAgentsResponse:
+        result = await self._do("GET", "/collaboration/shared-agents", out=ListSharedAgentsResponse)
+        if not isinstance(result, ListSharedAgentsResponse):
+            raise ValueError("openlinker: missing shared Agent list")
+        return result
+
     async def get_agent(self, slug: str):
         return await self._do("GET", f"/agents/{_quote(slug)}", out=AgentDetailResponse)
 
@@ -560,6 +567,7 @@ class Client:
 
     # Go-style aliases for easier migration.
     ListAgents = list_agents
+    ListSharedAgents = list_shared_agents
     GetAgent = get_agent
     GetAgentCard = get_agent_card
     RunAgent = run_agent
